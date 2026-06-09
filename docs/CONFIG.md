@@ -18,10 +18,29 @@ here](https://developer.govee.com/reference/apply-you-govee-api-key).
 |---|---|-----|-------|
 |`--govee-email`|`GOVEE_EMAIL`|`govee_email`|The email address you registered with your govee account|
 |`--govee-password`|`GOVEE_PASSWORD`|`govee_password`|The password you registered for your govee account|
+|`--govee-2fa-code`|`GOVEE_2FA_CODE`|`govee_2fa_code`|A two-factor verification code emailed by Govee; only needed during login. See below.|
 |`--api-key`|`GOVEE_API_KEY`|`govee_api_key`|The API key you requested from Govee support|
 
 *Concerned about sharing your credentials? See [Privacy](PRIVACY.md) for
 information about how data is used and retained by `govee2mqtt`*
+
+### Two-Factor Verification (2FA)
+
+Govee now requires a two-factor email verification step on the account login
+that powers fast, real-time (AWS IoT) state updates. The first time
+`govee2mqtt` logs in with your email and password (and again whenever the
+cached login token eventually expires), it will:
+
+1. Ask Govee to email a verification code to your account, then exit with an
+   error explaining what to do.
+2. You set `GOVEE_2FA_CODE` (env), `--govee-2fa-code` (CLI), or `govee_2fa_code`
+   (add-on option) to that code and restart **within ~15 minutes** (the code
+   expires).
+3. On success the login token is cached and reused across restarts, so you do
+   **not** need a new code each time you restart — only when the token expires.
+
+If the code is reported as incorrect or expired (Govee status `455`), clear the
+code, restart to receive a fresh one, then set the new code and restart again.
 
 ## LAN API Control
 

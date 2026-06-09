@@ -1,0 +1,14 @@
+# Self-contained HA add-on image from a locally cross-compiled amd64 binary.
+# Build context = repo root:
+#   ./scripts/build-cross.sh linux/amd64
+#   docker build -f addon/Dockerfile.local \
+#     --build-arg BUILD_FROM=ghcr.io/home-assistant/amd64-base-debian:bookworm \
+#     -t shadowbrok3r/govee2mqtt:2026.06.06-2fa -t shadowbrok3r/govee2mqtt:latest .
+ARG BUILD_FROM=ghcr.io/home-assistant/amd64-base-debian:bookworm
+FROM ${BUILD_FROM}
+COPY addon/run.sh /run.sh
+COPY docker-target/linux/amd64/govee /app/govee
+COPY assets /app/assets
+COPY AmazonRootCA1.pem /app/AmazonRootCA1.pem
+RUN chmod +x /run.sh /app/govee
+CMD [ "/run.sh" ]

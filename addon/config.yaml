@@ -1,6 +1,6 @@
 name: Govee to MQTT Bridge
-image: ghcr.io/wez/govee2mqtt-{arch}
-version: "2026.03.25-ab9deb66"
+image: shadowbrok3r/govee2mqtt
+version: "2026.06.06-2fa"
 slug: govee2mqtt
 description: Control Govee Devices
 url: https://github.com/wez/govee2mqtt
@@ -33,6 +33,7 @@ schema:
   temperature_scale: "str?"
   govee_email: "str?"
   govee_password: "password?"
+  govee_2fa_code: "str?"
   govee_api_key: "password?"
   mqtt_host: "str?"
   mqtt_port: "int?"

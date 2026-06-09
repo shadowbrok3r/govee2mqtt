@@ -617,8 +617,9 @@ pub async fn spawn_hass_integration(
     state: StateHandle,
     args: &HassArguments,
 ) -> anyhow::Result<()> {
+    // Mosquitto 7.x rejects client IDs containing '/' as a dangerous client ID.
     let client = Client::with_id(
-        &format!("govee2mqtt/{}", uuid::Uuid::new_v4().simple()),
+        &format!("govee2mqtt-{}", uuid::Uuid::new_v4().simple()),
         true,
     )?;
 

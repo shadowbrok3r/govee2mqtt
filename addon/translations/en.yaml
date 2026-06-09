@@ -15,6 +15,15 @@ configuration:
     name: Govee Account Password
     description: >-
       The password you registered with your Govee Account
+  govee_2fa_code:
+    name: Govee 2FA Verification Code
+    description: >-
+      Govee now requires two-factor verification for the account login that
+      powers fast real-time (AWS IoT) updates. On first start (or after the
+      cached token expires) the addon will email a code to your Govee account
+      and stop. Paste that code here and restart within ~15 minutes. Once
+      logged in, leave it set; the cached token is reused so a new code is
+      only needed when it eventually expires.
   govee_api_key:
     name: Govee API Key
     description: >-
