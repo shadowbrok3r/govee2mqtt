@@ -13,6 +13,7 @@ use chrono::Utc;
 use once_cell::sync::Lazy;
 use std::collections::HashMap;
 use std::sync::Arc;
+use tokio::sync::Semaphore;
 use tokio::time::{sleep, Duration};
 
 pub static POLL_INTERVAL: Lazy<chrono::Duration> = Lazy::new(|| chrono::Duration::seconds(900));
@@ -95,11 +96,23 @@ async fn poll_single_device(state: &StateHandle, device: &Device) -> anyhow::Res
 
 async fn periodic_state_poll(state: StateHandle) -> anyhow::Result<()> {
     sleep(Duration::from_secs(20)).await;
+    // Cap in-flight polls so one offline device (up to a 10s LAN timeout)
+    // can't stall updates for the rest of the devices.
+    let limit = Arc::new(Semaphore::new(8));
     loop {
+        let mut tasks = vec![];
         for d in state.devices().await {
-            if let Err(err) = poll_single_device(&state, &d).await {
-                log::error!("while polling {d}: {err:#}");
-            }
+            let state = state.clone();
+            let permit = limit.clone().acquire_owned().await.expect("semaphore open");
+            tasks.push(tokio::spawn(async move {
+                let _permit = permit;
+                if let Err(err) = poll_single_device(&state, &d).await {
+                    log::error!("while polling {d}: {err:#}");
+                }
+            }));
+        }
+        for task in tasks {
+            let _ = task.await;
         }
 
         sleep(Duration::from_secs(30)).await;

@@ -347,23 +347,36 @@ impl Device {
         })
     }
 
-    /// Returns the most recently received state information
+    /// Returns the best current state: the most recently updated direct
+    /// source (LAN or IoT) that is still fresh, else the most recently
+    /// updated source overall. Prevents a stale Platform-cloud reading from
+    /// overwriting a fresh LAN/IoT reading.
     pub fn device_state(&self) -> Option<DeviceState> {
+        // (priority, state); LAN/IoT are direct sources, Platform is a cloud cache.
         let mut candidates = vec![];
-
         if let Some(state) = self.compute_lan_device_state() {
-            candidates.push(state);
-        }
-        if let Some(state) = self.compute_http_device_state() {
-            candidates.push(state);
+            candidates.push((3u8, state));
         }
         if let Some(state) = self.compute_iot_device_state() {
-            candidates.push(state);
+            candidates.push((2u8, state));
+        }
+        if let Some(state) = self.compute_http_device_state() {
+            candidates.push((1u8, state));
         }
 
-        candidates.sort_by(|a, b| a.updated.cmp(&b.updated));
+        let now = Utc::now();
+        let fresh = chrono::Duration::seconds(75);
 
-        candidates.pop()
+        candidates
+            .iter()
+            .filter(|(prio, s)| *prio >= 2 && now - s.updated <= fresh)
+            .max_by(|(pa, a), (pb, b)| a.updated.cmp(&b.updated).then(pa.cmp(pb)))
+            .or_else(|| {
+                candidates
+                    .iter()
+                    .max_by(|(pa, a), (pb, b)| a.updated.cmp(&b.updated).then(pa.cmp(pb)))
+            })
+            .map(|(_, s)| s.clone())
     }
 
     /// Records the active scene name
@@ -552,10 +565,18 @@ impl Device {
 
     pub fn iot_api_supported(&self) -> bool {
         if let Some(quirk) = self.resolve_quirk() {
-            return quirk.iot_api_supported;
+            if quirk.iot_api_supported {
+                return true;
+            }
         }
 
-        false
+        // Govee pushes real-time state over the account IoT topic for any
+        // device that has an IoT topic, so treat those as IoT-capable even
+        // without a quirk rather than forcing them onto the Platform API.
+        self.undoc_device_info
+            .as_ref()
+            .map(|info| info.entry.device_ext.device_settings.topic.is_some())
+            .unwrap_or(false)
     }
 
     pub fn supports_rgb(&self) -> bool {

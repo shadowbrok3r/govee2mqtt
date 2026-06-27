@@ -1,6 +1,6 @@
 name: Govee to MQTT Bridge
 image: shadowbrok3r/govee2mqtt
-version: "2026.06.06-2fa"
+version: "2026.06.27-state"
 slug: govee2mqtt
 description: Control Govee Devices
 url: https://github.com/wez/govee2mqtt

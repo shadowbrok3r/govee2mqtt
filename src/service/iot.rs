@@ -468,7 +468,11 @@ async fn run_iot_subscriber(
                                 }
                                 device.set_iot_device_status(state);
                             }
-                            state.notify_of_state_change(device_id).await?;
+                            if let Err(err) = state.notify_of_state_change(device_id).await {
+                                log::warn!(
+                                    "notify_of_state_change failed for {device_id}: {err:#}"
+                                );
+                            }
                         }
                     }
                     Err(err) => {
@@ -482,10 +486,12 @@ async fn run_iot_subscriber(
             Event::Connected(status) => {
                 log::info!("IoT (re)connected with status {status}");
 
-                client
+                if let Err(err) = client
                     .subscribe(&acct.topic, mosquitto_rs::QoS::AtMostOnce)
                     .await
-                    .context("subscribe to account topic")?;
+                {
+                    log::error!("failed to subscribe to account topic: {err:#}");
+                }
                 // This logic tries to subscribe to the same data that is
                 // being sent to the individual devices, but the server
                 // will close the connection on us when we try this.
