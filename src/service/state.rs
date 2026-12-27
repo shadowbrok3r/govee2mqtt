@@ -348,6 +348,24 @@ impl State {
         anyhow::bail!("Unable to control light power state for {device}");
     }
 
+    /// Turns a LAN light on if its last reported status is off.
+    /// Brightness and color commands light some devices (eg: H618F)
+    /// without changing the power state that they report.
+    pub async fn ensure_lan_light_is_on(self: &Arc<Self>, device: &Device) -> anyhow::Result<()> {
+        let Some(current) = self.device_by_id(&device.id).await else {
+            return Ok(());
+        };
+        let is_off = current
+            .lan_device_status
+            .as_ref()
+            .map(|status| !status.on)
+            .unwrap_or(false);
+        if current.lan_device.is_some() && is_off {
+            self.device_light_power_on(&current, true).await?;
+        }
+        Ok(())
+    }
+
     pub async fn device_power_on(
         self: &Arc<Self>,
         device: &Device,

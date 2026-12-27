@@ -3,7 +3,7 @@
 #   ./scripts/build-cross.sh linux/amd64
 #   docker build -f addon/Dockerfile.local \
 #     --build-arg BUILD_FROM=ghcr.io/home-assistant/amd64-base-debian:bookworm \
-#     -t shadowbrok3r/govee2mqtt:2026.06.27-state -t shadowbrok3r/govee2mqtt:latest .
+#     -t shadowbrok3r/govee2mqtt:2026.12.27-power -t shadowbrok3r/govee2mqtt:latest .
 ARG BUILD_FROM=ghcr.io/home-assistant/amd64-base-debian:bookworm
 FROM ${BUILD_FROM}
 COPY addon/run.sh /run.sh

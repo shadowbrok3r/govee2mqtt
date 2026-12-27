@@ -287,6 +287,16 @@ async fn mqtt_light_command(
     } else {
         let mut power_on = true;
 
+        let sets_light = command.brightness.unwrap_or(0) > 0
+            || command.color.is_some()
+            || command.color_temp.is_some();
+        if is_light && sets_light {
+            state
+                .ensure_lan_light_is_on(&device)
+                .await
+                .context("mqtt_light_command: state.ensure_lan_light_is_on")?;
+        }
+
         if let Some(brightness) = command.brightness {
             state
                 .device_set_brightness(&device, brightness)
@@ -320,6 +330,15 @@ async fn mqtt_light_command(
                 .await
                 .context("mqtt_light_command: state.device_set_color_temperature")?;
             power_on = false;
+        }
+
+        // The status polled after the commands above catches a light
+        // that was switched off elsewhere since the previous poll.
+        if is_light && sets_light {
+            state
+                .ensure_lan_light_is_on(&device)
+                .await
+                .context("mqtt_light_command: state.ensure_lan_light_is_on")?;
         }
 
         if power_on {
